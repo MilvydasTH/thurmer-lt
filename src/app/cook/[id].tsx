@@ -6,6 +6,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, Vibration, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Stars } from '@/components/recipe-bits';
 import { Btn, Empty, Header, IconBtn, RecipeImage, Screen, Sheet, Txt, toast } from '@/components/ui';
 import { FOOD_IMAGES } from '@/data/foodImages';
 import { foodsMentioned } from '@/data/foods';
@@ -136,6 +137,8 @@ export default function CookScreen() {
     return (
       <Screen style={{ justifyContent: 'center' }}>
         <Empty icon="checkmark-circle-outline" title={t('cook_done_title')} body={t('cook_done_body')}>
+          <Txt v="label">{t('rating_ask')}</Txt>
+          <Stars recipe={recipe} size={34} />
           <Btn title={t('done')} onPress={close} />
         </Empty>
       </Screen>
@@ -245,6 +248,7 @@ export default function CookScreen() {
           onPress={() => {
             if (!last) return go(index + 1);
             stopSpeaking();
+            useStore.getState().markCooked(recipe.id);
             setFinished(true);
           }}
           style={{ flex: 1.4 }}

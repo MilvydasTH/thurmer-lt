@@ -37,6 +37,23 @@ export function matchesQuery(r: Recipe, q: string): boolean {
   return needle.split(/\s+/).every((word) => hay.includes(word));
 }
 
+/** Five tappable stars. Tapping the current rating clears it. */
+export function Stars({ recipe, size = 26 }: { recipe: Pick<Recipe, 'id' | 'rating'>; size?: number }) {
+  const c = useColors();
+  const t = useT();
+  const setRating = useStore((s) => s.setRating);
+  const rating = recipe.rating ?? 0;
+  return (
+    <View style={{ flexDirection: 'row', gap: 4 }} accessibilityRole="adjustable" accessibilityLabel={t('rating')} accessibilityValue={{ min: 0, max: 5, now: rating }}>
+      {[1, 2, 3, 4, 5].map((n) => (
+        <Pressable key={n} onPress={() => setRating(recipe.id, n)} hitSlop={4} accessibilityRole="button" accessibilityLabel={`${t('rating')} ${n}`} testID={`star-${n}`}>
+          <Ionicons name={n <= rating ? 'star' : 'star-outline'} size={size} color={n <= rating ? c.accent : c.sub} />
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
 export function RecipeCard({ recipe }: { recipe: Recipe }) {
   const c = useColors();
   const t = useT();
@@ -55,7 +72,7 @@ export function RecipeCard({ recipe }: { recipe: Recipe }) {
             {recipe.title}
           </Txt>
           <Txt v="small" numberOfLines={1}>
-            {[mins ? minutesLabel(t, mins) : null, `${recipe.ingredients.filter((i) => !i.header).length} ${t('ingredients_short')}`]
+            {[recipe.rating ? `★ ${recipe.rating}` : null, mins ? minutesLabel(t, mins) : null, `${recipe.ingredients.filter((i) => !i.header).length} ${t('ingredients_short')}`]
               .filter(Boolean)
               .join(' · ')}
           </Txt>

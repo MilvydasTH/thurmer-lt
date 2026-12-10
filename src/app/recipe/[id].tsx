@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { coverImage } from '@/components/recipe-bits';
+import { Stars, coverImage } from '@/components/recipe-bits';
 import { CookbookPickSheet, GroceryAddSheet, PlanAddSheet } from '@/components/recipe-sheets';
 import { Btn, Card, Check, Chip, Empty, Header, IconBtn, MenuRow, RecipeImage, Screen, Segmented, Sheet, Txt, confirm, toast } from '@/components/ui';
 import { LANGUAGES, minutesLabel, useLang, useT, type Key, type TFn } from '@/i18n';
@@ -172,6 +172,15 @@ export default function RecipeScreen() {
                 </Txt>
               </Pressable>
             ) : null}
+          </View>
+
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, flexWrap: 'wrap' }}>
+            <Stars recipe={recipe} />
+            <Txt v="small">
+              {recipe.cookedCount
+                ? t('cooked_times', { n: recipe.cookedCount, date: new Date(recipe.lastCookedAt ?? 0).toLocaleDateString(lang, { day: 'numeric', month: 'short' }) })
+                : t('cooked_never')}
+            </Txt>
           </View>
 
           {prep || cook ? (
@@ -351,6 +360,15 @@ export default function RecipeScreen() {
           }}
         />
         <MenuRow icon="book-outline" title={t('add_to_cookbook')} onPress={() => setSheet('cookbook')} />
+        <MenuRow
+          icon="checkmark-done-outline"
+          title={t('mark_cooked')}
+          onPress={() => {
+            useStore.getState().markCooked(recipe.id);
+            setSheet(null);
+            toast(t('marked_cooked'));
+          }}
+        />
         <MenuRow icon="share-outline" title={t('share')} onPress={share} />
         <MenuRow
           icon="copy-outline"

@@ -74,7 +74,7 @@ function perishables(recipe: Recipe): Set<string> {
  * bought on Monday gets used on Wednesday. No recipe repeats until every candidate has been used.
  * `random` is injectable so the choice can be tested.
  */
-export function fillDinners(recipes: Recipe[], dates: string[], plan: PlanEntry[], random: () => number = Math.random): Omit<PlanEntry, 'id'>[] {
+export function fillDinners(recipes: Recipe[], dates: string[], plan: PlanEntry[], random: () => number = Math.random, now = Date.now()): Omit<PlanEntry, 'id'>[] {
   const empty = dates.filter((d) => !plan.some((p) => p.date === d && p.slot === 'dinner'));
   const pool = recipes.filter((r) => r.steps.length > 0 && (r.mealTypes.length === 0 || r.mealTypes.includes('dinner') || r.mealTypes.includes('lunch')));
   if (empty.length === 0 || pool.length === 0) return [];
@@ -92,11 +92,15 @@ export function fillDinners(recipes: Recipe[], dates: string[], plan: PlanEntry[
       candidates = pool;
     }
     let best: Recipe[] = [];
-    let bestScore = -1;
+    let bestScore = -Infinity;
     for (const r of candidates) {
       let score = 0;
       for (const f of perishables(r)) if (fresh.has(f)) score += 2;
       if (r.favorite) score += 1;
+      if ((r.rating ?? 0) >= 4) score += 1;
+      if ((r.rating ?? 3) <= 2) score -= 2;
+      // Something cooked in the last two weeks waits its turn.
+      if (r.lastCookedAt && now - r.lastCookedAt < 14 * 86_400_000) score -= 1;
       if (score > bestScore) {
         bestScore = score;
         best = [r];

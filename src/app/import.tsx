@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Btn, Card, Field, Header, RecipeImage, Screen, Segmented, Txt } from '@/components/ui';
+import { Btn, Card, Field, Header, RecipeImage, Screen, Segmented, Txt, confirm } from '@/components/ui';
 import { useT, type Key } from '@/i18n';
 import { aiParseImage, aiParseText, getServerStatus, importFromUrl, type ServerStatus } from '@/lib/api';
 import { firstUrl, unwrapSocialCaption } from '@/lib/importer';
@@ -40,7 +40,11 @@ export default function ImportScreen() {
     };
   }, []);
 
-  const openEditor = (draft: RecipeDraft, partial: boolean) => {
+  const openEditor = async (draft: RecipeDraft, partial: boolean) => {
+    const same = draft.sourceUrl ? useStore.getState().recipes.find((r) => r.sourceUrl === draft.sourceUrl) : undefined;
+    if (same && (await confirm(t('import_dup_title'), t('import_dup_body', { title: same.title }), t('import_dup_open'), t('import_dup_again'), false))) {
+      return router.replace(`/recipe/${same.id}`);
+    }
     setDraft(draft);
     router.replace({ pathname: '/recipe/edit', params: { imported: partial ? 'partial' : 'ok' } });
   };

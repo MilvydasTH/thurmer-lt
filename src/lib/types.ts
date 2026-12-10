@@ -77,6 +77,10 @@ export interface Recipe {
   cuisine?: string;
   notes?: string;
   favorite: boolean;
+  /** Personal to this phone, like `favorite`: 1–5 stars, how often it was cooked, and when last. */
+  rating?: number;
+  cookedCount?: number;
+  lastCookedAt?: number;
   cookbookIds: string[];
   /** Per-serving nutrition supplied by the source or entered by hand; overrides the estimate. */
   nutrition?: Nutrition;

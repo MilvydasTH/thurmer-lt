@@ -468,6 +468,16 @@ describe('suggestions', () => {
     expect(fillDinners(all, ['2026-11-16'], plan)).toEqual([]);
     expect(fillDinners([], dates, [])).toEqual([]);
   });
+  it('holds back a recipe cooked recently or rated low when suggesting dinners', () => {
+    const now = Date.parse('2026-11-16');
+    const two = all.filter((r) => r.id === 'om' || r.id === 'kage');
+    const recent = two.map((r) => (r.id === 'om' ? { ...r, lastCookedAt: now - 3 * 86_400_000 } : r));
+    expect(fillDinners(recent, ['2026-11-17'], [], () => 0, now)[0].recipeId).toBe('kage');
+    const disliked = two.map((r) => (r.id === 'om' ? { ...r, rating: 1 } : r));
+    expect(fillDinners(disliked, ['2026-11-17'], [], () => 0, now)[0].recipeId).toBe('kage');
+    const loved = two.map((r) => (r.id === 'kage' ? { ...r, rating: 5 } : r));
+    expect(fillDinners(loved, ['2026-11-17'], [], () => 0, now)[0].recipeId).toBe('kage');
+  });
   it('finds the foods to check for offers and ranks recipes by them', () => {
     const foods = libraryFoods(all, ['salt']);
     expect(foods.filter((f) => f.count === 2).map((f) => f.id)).toEqual(['butter', 'egg', 'onion']);

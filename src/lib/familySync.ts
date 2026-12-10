@@ -38,7 +38,7 @@ export async function leaveFamily(): Promise<void> {
 
 /** What goes to the family: the recipe without the parts that are personal to this phone. */
 async function outgoing(r: Recipe): Promise<FamilyChange> {
-  const { favorite: _favorite, cookbookIds: _cookbookIds, addedBy: _addedBy, ...shared } = r;
+  const { favorite: _favorite, cookbookIds: _cookbookIds, addedBy: _addedBy, rating: _rating, cookedCount: _cookedCount, lastCookedAt: _lastCookedAt, ...shared } = r;
   const recipe: SharedRecipe = shared;
   // Photos at a web address or bundled with the app travel as a reference; photos that live on
   // this phone have to be sent themselves, because their location means nothing to anyone else.

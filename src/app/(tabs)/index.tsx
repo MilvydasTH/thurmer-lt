@@ -4,7 +4,7 @@ import React, { useMemo, useState } from 'react';
 import { FlatList, Pressable, ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AddRecipeSheet, RecipeCard, matchesQuery } from '@/components/recipe-bits';
+import { AddRecipeSheet, RecipeCard, matchesQuery, totalMinutes } from '@/components/recipe-bits';
 import { Btn, Chip, Empty, Header, IconBtn, Screen, Txt } from '@/components/ui';
 import { useT, type Key } from '@/i18n';
 import { MEAL_TYPES, type MealType, type Recipe } from '@/lib/types';
@@ -12,6 +12,8 @@ import { useStore } from '@/store';
 import { MAX_WIDTH, radius, space, useColors } from '@/theme';
 
 type Filter = 'all' | 'favorites' | MealType;
+type Sort = 'newest' | 'az' | 'quick' | 'rated' | 'stale';
+const SORTS: Sort[] = ['newest', 'az', 'quick', 'rated', 'stale'];
 
 const QUICK_ADD: { key: string; mode?: 'link' | 'text' | 'photo'; icon: React.ComponentProps<typeof Ionicons>['name']; label: Key; a11y: Key }[] = [
   { key: 'link', mode: 'link', icon: 'link', label: 'quick_link', a11y: 'add_from_link' },
@@ -29,15 +31,29 @@ export default function RecipesScreen() {
   const [q, setQ] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
   const [adding, setAdding] = useState(false);
+  const [quick, setQuick] = useState(false);
+  const [sort, setSort] = useState<Sort>('newest');
 
   const usedMeals = useMemo(() => MEAL_TYPES.filter((m) => recipes.some((r) => r.mealTypes.includes(m))), [recipes]);
   const list = useMemo(() => {
-    return recipes.filter((r) => {
+    const kept = recipes.filter((r) => {
       if (filter === 'favorites' && !r.favorite) return false;
       if (filter !== 'all' && filter !== 'favorites' && !r.mealTypes.includes(filter)) return false;
+      // "Quick" needs a known time; a recipe with none is not claimed to be fast.
+      if (quick && !(totalMinutes(r) > 0 && totalMinutes(r) <= 30)) return false;
       return matchesQuery(r, q);
     });
-  }, [recipes, q, filter]);
+    const time = (r: Recipe) => totalMinutes(r) || Infinity;
+    const by: Record<Sort, (a: Recipe, b: Recipe) => number> = {
+      newest: (a, b) => b.createdAt - a.createdAt,
+      az: (a, b) => a.title.localeCompare(b.title),
+      quick: (a, b) => time(a) - time(b),
+      rated: (a, b) => (b.rating ?? 0) - (a.rating ?? 0),
+      // Never cooked first, then the ones cooked longest ago.
+      stale: (a, b) => (a.lastCookedAt ?? 0) - (b.lastCookedAt ?? 0),
+    };
+    return [...kept].sort(by[sort]);
+  }, [recipes, q, filter, quick, sort]);
 
   const columns = Math.min(width, MAX_WIDTH) >= 620 ? 3 : 2;
   // Pad the last row so cards keep their column width.
@@ -86,6 +102,8 @@ export default function RecipesScreen() {
           </View>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm }}>
             <Chip label={t('filter_all')} selected={filter === 'all'} onPress={() => setFilter('all')} />
+            <Chip label={t(`sort_${sort}` as Key)} icon="swap-vertical" onPress={() => setSort(SORTS[(SORTS.indexOf(sort) + 1) % SORTS.length])} />
+            <Chip label={t('filter_quick')} icon="time-outline" selected={quick} onPress={() => setQuick(!quick)} />
             <Chip label={t('favorites')} icon="heart" selected={filter === 'favorites'} onPress={() => setFilter('favorites')} />
             {usedMeals.map((m) => (
               <Chip key={m} label={t(`meal_${m}` as Key)} selected={filter === m} onPress={() => setFilter(filter === m ? 'all' : m)} />

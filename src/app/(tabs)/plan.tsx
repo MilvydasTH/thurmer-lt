@@ -45,7 +45,7 @@ export default function PlanScreen() {
       if (!r) continue;
       for (const ing of r.ingredients) {
         if (ing.header || isPantryItem(ing.name, pantry)) continue;
-        items.push(ingredientToGrocery(ing, 1, r));
+        items.push(ingredientToGrocery(ing, e.servings && r.servings ? e.servings / r.servings : 1, r));
       }
     }
     if (items.length === 0) return toast(t('plan_nothing'));

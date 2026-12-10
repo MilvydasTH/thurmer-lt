@@ -94,6 +94,8 @@ interface State {
   saveDraft: (d: RecipeDraft) => Recipe;
   deleteRecipe: (id: string) => void;
   toggleFavorite: (id: string) => void;
+  markCooked: (id: string) => void;
+  setRating: (id: string, rating: number) => void;
   setRecipeCookbooks: (id: string, cookbookIds: string[]) => void;
   setTranslation: (id: string, lang: Lang, tr: RecipeTranslation) => void;
   duplicateRecipe: (id: string, suffix: string) => string | undefined;
@@ -150,6 +152,9 @@ export function draftToRecipe(d: RecipeDraft, existing?: Recipe): Recipe {
     notes: clean(d.notes),
     nutrition: d.nutrition,
     favorite: existing?.favorite ?? false,
+    rating: existing?.rating,
+    cookedCount: existing?.cookedCount,
+    lastCookedAt: existing?.lastCookedAt,
     cookbookIds: existing?.cookbookIds ?? [],
     // Editing the text invalidates stored translations.
     translations: undefined,
@@ -254,6 +259,15 @@ export const useStore = create<State>()(
       toggleFavorite: (id) =>
         set((s) => ({ recipes: s.recipes.map((r) => (r.id === id ? { ...r, favorite: !r.favorite } : r)) })),
 
+      markCooked: (id) =>
+        set((s) => ({
+          recipes: s.recipes.map((r) => (r.id === id ? { ...r, cookedCount: (r.cookedCount ?? 0) + 1, lastCookedAt: Date.now() } : r)),
+        })),
+
+      /** Tapping the current rating again clears it. */
+      setRating: (id, rating) =>
+        set((s) => ({ recipes: s.recipes.map((r) => (r.id === id ? { ...r, rating: r.rating === rating ? undefined : rating } : r)) })),
+
       setRecipeCookbooks: (id, cookbookIds) =>
         set((s) => ({ recipes: s.recipes.map((r) => (r.id === id ? { ...r, cookbookIds } : r)) })),
 
@@ -266,7 +280,7 @@ export const useStore = create<State>()(
         const src = get().recipes.find((r) => r.id === id);
         if (!src) return undefined;
         const now = Date.now();
-        const copy: Recipe = { ...src, id: uid(), title: `${src.title} ${suffix}`, favorite: false, createdAt: now, updatedAt: now };
+        const copy: Recipe = { ...src, id: uid(), title: `${src.title} ${suffix}`, favorite: false, rating: undefined, cookedCount: undefined, lastCookedAt: undefined, createdAt: now, updatedAt: now };
         set((s) => ({ recipes: [copy, ...s.recipes], dirty: s.family ? [...s.dirty, copy.id] : s.dirty }));
         return copy.id;
       },
@@ -371,6 +385,9 @@ export const useStore = create<State>()(
                 id: c.id,
                 image: c.image ?? c.recipe.image,
                 favorite: local?.favorite ?? false,
+                rating: local?.rating,
+                cookedCount: local?.cookedCount,
+                lastCookedAt: local?.lastCookedAt,
                 cookbookIds: local?.cookbookIds ?? [],
                 addedBy: c.by,
               };
