@@ -42,10 +42,13 @@ function files(dir: string): KV {
   const fs = () => import('node:fs/promises');
   return {
     get: async (key) => {
+      // A host without a disk must fail loudly here, not look like "no such family".
+      const f = await fs();
       try {
-        return await (await fs()).readFile(path(key), 'utf8');
-      } catch {
-        return null;
+        return await f.readFile(path(key), 'utf8');
+      } catch (e) {
+        if ((e as { code?: string }).code === 'ENOENT') return null;
+        throw e;
       }
     },
     set: async (key, value) => {
