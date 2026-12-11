@@ -8,6 +8,7 @@ import { RecipePicker } from '@/components/recipe-bits';
 import { Btn, Card, Field, Header, IconBtn, Screen, Segmented, Txt, confirm, toast } from '@/components/ui';
 import { dayLabel, useT, type Key } from '@/i18n';
 import { addDays, fromISO, startOfWeek, toISO, weekDates } from '@/lib/dates';
+import { dayNutrition } from '@/lib/goal';
 import { ingredientToGrocery, isPantryItem, type NewGrocery } from '@/lib/grocery';
 import { fillDinners } from '@/lib/suggest';
 import { PLAN_SLOTS, type PlanSlot } from '@/lib/types';
@@ -21,6 +22,7 @@ export default function PlanScreen() {
   const plan = useStore((s) => s.plan);
   const recipes = useStore((s) => s.recipes);
   const pantry = useStore((s) => s.settings.pantry);
+  const kcalGoal = useStore((s) => s.settings.kcalGoal);
   const [offset, setOffset] = useState(0);
   const [adding, setAdding] = useState<string | null>(null);
   const [slot, setSlot] = useState<PlanSlot>('dinner');
@@ -78,6 +80,8 @@ export default function PlanScreen() {
             .filter((p) => p.date === iso)
             .sort((a, b) => PLAN_SLOTS.indexOf(a.slot) - PLAN_SLOTS.indexOf(b.slot));
           const isToday = iso === today;
+          const day = entries.length > 0 ? dayNutrition(entries, byId) : undefined;
+          const over = !!day && !!kcalGoal && day.kcal > kcalGoal * 1.1;
           return (
             <Card key={iso} style={{ gap: space.sm, borderColor: isToday ? c.primary : c.border, borderWidth: isToday ? 1.5 : 1 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
@@ -106,6 +110,24 @@ export default function PlanScreen() {
                 );
               })}
               {entries.length === 0 ? <Txt v="small">{t('plan_empty_day')}</Txt> : null}
+              {day && day.kcal > 0 ? (
+                <View style={{ gap: 4 }} testID={`day-kcal-${iso}`}>
+                  {kcalGoal ? (
+                    <View style={{ height: 6, borderRadius: 3, backgroundColor: c.border, overflow: 'hidden' }}>
+                      <View style={{ height: 6, width: `${Math.min(100, Math.round((day.kcal / kcalGoal) * 100))}%`, backgroundColor: over ? c.primary : c.accent }} />
+                    </View>
+                  ) : null}
+                  <Txt v="small" color={over ? c.primary : c.sub}>
+                    {[
+                      `${day.partial ? '≈ ' : ''}${kcalGoal ? t('plan_kcal_of', { n: day.kcal, goal: kcalGoal }) : t('plan_kcal', { n: day.kcal })}`,
+                      t('plan_protein', { n: day.protein }),
+                      day.uncounted ? t('plan_uncounted', { n: day.uncounted }) : null,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </Txt>
+                </View>
+              ) : null}
             </Card>
           );
         })}

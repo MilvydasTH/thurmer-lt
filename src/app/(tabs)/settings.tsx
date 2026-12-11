@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { ScrollView, Switch, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { CalorieGoal } from '@/components/calorie-goal';
 import { FamilySection } from '@/components/family-section';
 import { Btn, Card, Chip, Field, Header, MenuRow, Screen, Segmented, Txt, confirm, toast } from '@/components/ui';
 import { LANGUAGES, useT } from '@/i18n';
@@ -114,6 +115,10 @@ export default function SettingsScreen() {
               trackColor={{ true: c.accent, false: c.border }}
             />
           </View>
+        </Section>
+
+        <Section title={t('goal_section')}>
+          <CalorieGoal />
         </Section>
 
         <Section title={t('settings_theme')}>

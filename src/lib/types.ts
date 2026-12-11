@@ -168,6 +168,15 @@ export interface GroceryItem {
   updatedAt?: number;
 }
 
+export interface CalorieProfile {
+  sex: 'f' | 'm';
+  age: number;
+  heightCm: number;
+  weightKg: number;
+  activity: 'low' | 'light' | 'medium' | 'high';
+  aim: 'lose' | 'keep' | 'gain';
+}
+
 export interface Settings {
   lang: Lang;
   units: UnitSystem;
@@ -184,4 +193,8 @@ export interface Settings {
   offersNearby: boolean;
   /** Show known ingredient names in the app's language, whatever language the recipe is in. */
   translateNames: boolean;
+  /** Daily energy target in kcal, shown against each planned day. Personal; never shared. */
+  kcalGoal?: number;
+  /** What the target was worked out from, kept so the calculator opens filled in. */
+  calorieProfile?: CalorieProfile;
 }

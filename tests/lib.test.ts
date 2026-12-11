@@ -14,6 +14,8 @@ import type { Recipe } from '../src/lib/types';
 import { translateName } from '../src/lib/translateName';
 import { parseIngredient, parseIngredientLines } from '../src/lib/units';
 
+import { dailyKcal, dayNutrition, validProfile } from '../src/lib/goal';
+
 const p = (s: string) => {
   const { qty, qtyMax, unit, name, header } = parseIngredient(s);
   return { qty, qtyMax, unit, name, header };
@@ -484,5 +486,34 @@ describe('suggestions', () => {
     expect(foods.find((f) => f.id === 'salt')).toBeUndefined();
     const ranked = rankByOffers(all, new Set(['butter', 'egg', 'potato']));
     expect(ranked.map((r) => [r.recipe.id, r.foods.length])).toEqual([['kage', 2], ['om', 2], ['soup', 1]]);
+  });
+});
+
+describe('calorie target', () => {
+  const base = { sex: 'm' as const, age: 35, heightCm: 180, weightKg: 80, activity: 'light' as const, aim: 'keep' as const };
+  it('follows the Mifflin-St Jeor equation, rounded to 50', () => {
+    // 800 + 1125 - 175 + 5 = 1755 resting; x 1.375 = 2413
+    expect(dailyKcal(base)).toBe(2400);
+    expect(dailyKcal({ ...base, aim: 'lose' })).toBe(1900);
+    expect(dailyKcal({ ...base, aim: 'gain' })).toBe(2700);
+    // 600 + 1031.25 - 200 - 161 = 1270.25; x 1.2 = 1524
+    expect(dailyKcal({ sex: 'f', age: 40, heightCm: 165, weightKg: 60, activity: 'low', aim: 'keep' })).toBe(1500);
+  });
+  it('never goes below the floor, and rejects implausible input', () => {
+    expect(dailyKcal({ sex: 'f', age: 70, heightCm: 150, weightKg: 45, activity: 'low', aim: 'lose' })).toBe(1200);
+    expect(validProfile(base)).toBe(true);
+    expect(validProfile({ ...base, age: 9 })).toBe(false);
+    expect(validProfile({ ...base, weightKg: undefined })).toBe(false);
+  });
+  it('adds up one serving of each planned recipe and says what it left out', () => {
+    const r = (id: string, extra: object) => ({ id, title: id, servings: 2, ingredients: [], steps: [], tags: [], mealTypes: [], favorite: false, cookbookIds: [], createdAt: 0, updatedAt: 0, ...extra });
+    const byId = new Map([
+      ['a', r('a', { nutrition: { kcal: 500, protein: 30, carbs: 40, fat: 20 } })],
+      ['b', r('b', { nutrition: { kcal: 300, protein: 10, carbs: 30, fat: 12 } })],
+      ['c', r('c', {})],
+    ]);
+    const e = (recipeId?: string) => ({ id: String(recipeId), date: '2026-12-11', slot: 'dinner' as const, recipeId });
+    const day = dayNutrition([e('a'), e('b'), e('c'), e(undefined)], byId as never);
+    expect(day).toMatchObject({ kcal: 800, protein: 40, uncounted: 2, partial: false });
   });
 });
