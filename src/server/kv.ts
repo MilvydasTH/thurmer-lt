@@ -85,6 +85,26 @@ export function defaultKV(): KV {
   if (store) return store;
   const url = process.env.UPSTASH_REDIS_REST_URL;
   const token = process.env.UPSTASH_REDIS_REST_TOKEN;
-  store = url && token ? upstash(url.replace(/\/$/, ''), token) : files(process.env.SKANU_DATA_DIR || '.data');
+  store = url && token ? upstash(url.trim().replace(/\/$/, ''), token.trim()) : files(process.env.SKANU_DATA_DIR || '.data');
   return store;
+}
+
+/** What is wrong with shared storage, for the status route. Says nothing about the values themselves. */
+export async function storageHealth(): Promise<'ok' | 'no_url' | 'no_token' | 'bad_url' | 'unauthorized' | 'unreachable'> {
+  const url = process.env.UPSTASH_REDIS_REST_URL;
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
+  if (!url) return 'no_url';
+  if (!token) return 'no_token';
+  if (!/^https:\/\/[a-z0-9.-]+\/?$/i.test(url.trim())) return 'bad_url';
+  try {
+    const res = await fetch(url.trim().replace(/\/$/, ''), {
+      method: 'POST',
+      headers: { authorization: `Bearer ${token.trim()}`, 'content-type': 'application/json' },
+      body: JSON.stringify(['PING']),
+      signal: AbortSignal.timeout(6_000),
+    });
+    return res.ok ? 'ok' : res.status === 401 || res.status === 403 ? 'unauthorized' : 'unreachable';
+  } catch {
+    return 'unreachable';
+  }
 }
