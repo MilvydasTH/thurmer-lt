@@ -405,4 +405,6 @@ export const lt: Dict = {
   plan_kcal_of: '{n} iš {goal} kcal',
   plan_protein: '{n} g baltymų',
   plan_uncounted: '{n} neįskaičiuota',
+  family_share_cart: 'Dalintis mano pirkinių krepšeliu',
+  family_share_cart_help: 'Įjunkite tiems, su kuriais apsiperkate kartu. Išjunkite, jei grupėje draugai iš skirtingų namų: receptais dalinsitės toliau.',
 };

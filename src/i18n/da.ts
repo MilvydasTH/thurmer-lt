@@ -405,4 +405,6 @@ export const da: Dict = {
   plan_kcal_of: '{n} af {goal} kcal',
   plan_protein: '{n} g protein',
   plan_uncounted: '{n} ikke talt med',
+  family_share_cart: 'Del min indkøbskurv',
+  family_share_cart_help: 'Slå til for dem, du handler sammen med. Slå fra, hvis gruppen er venner i hver sit hjem: I deler stadig opskrifter.',
 };

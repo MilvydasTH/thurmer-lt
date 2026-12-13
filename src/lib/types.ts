@@ -193,6 +193,8 @@ export interface Settings {
   offersNearby: boolean;
   /** Show known ingredient names in the app's language, whatever language the recipe is in. */
   translateNames: boolean;
+  /** Share the shopping cart with the family group as well as recipes. Off for friends in separate homes. */
+  shareCart?: boolean;
   /** Daily energy target in kcal, shown against each planned day. Personal; never shared. */
   kcalGoal?: number;
   /** What the target was worked out from, kept so the calculator opens filled in. */

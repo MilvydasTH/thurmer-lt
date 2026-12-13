@@ -415,4 +415,6 @@ export const en = {
   plan_kcal_of: '{n} of {goal} kcal',
   plan_protein: '{n} g protein',
   plan_uncounted: '{n} not counted',
+  family_share_cart: 'Share my shopping cart',
+  family_share_cart_help: 'On for people you shop with. Turn it off if the group is friends in separate homes: you still share recipes.',
 };

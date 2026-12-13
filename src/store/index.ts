@@ -311,7 +311,7 @@ export const useStore = create<State>()(
         const added = items.map((it, i) => ({ ...it, id: uid(), checked: false, createdAt: now + i, updatedAt: now + i }));
         set((s) => ({
           groceries: [...s.groceries, ...added],
-          cartDirty: s.family ? [...s.cartDirty, ...added.map((g) => g.id)] : s.cartDirty,
+          cartDirty: s.family && s.settings.shareCart !== false ? [...s.cartDirty, ...added.map((g) => g.id)] : s.cartDirty,
         }));
       },
 
@@ -320,7 +320,7 @@ export const useStore = create<State>()(
           const now = Date.now();
           return {
             groceries: s.groceries.map((g) => (ids.includes(g.id) ? { ...g, checked, updatedAt: now } : g)),
-            cartDirty: s.family ? [...new Set([...s.cartDirty, ...ids])] : s.cartDirty,
+            cartDirty: s.family && s.settings.shareCart !== false ? [...new Set([...s.cartDirty, ...ids])] : s.cartDirty,
           };
         }),
 
@@ -336,7 +336,7 @@ export const useStore = create<State>()(
             groceries: s.groceries.filter((g) => !gone(g)),
             cartDirty: s.cartDirty.filter((id) => !removed.some((g) => g.id === id)),
             // Tell the family too, or the item would come straight back from someone else's phone.
-            cartGone: s.family ? [...s.cartGone, ...removed.map((g) => ({ id: g.id, at: now }))] : s.cartGone,
+            cartGone: s.family && s.settings.shareCart !== false ? [...s.cartGone, ...removed.map((g) => ({ id: g.id, at: now }))] : s.cartGone,
           };
         }),
 
@@ -347,7 +347,7 @@ export const useStore = create<State>()(
           family: { code: info.code, name: info.name, members: info.members, memberId, memberName, cursor: 0 },
           dirty: shareExisting ? s.recipes.filter((r) => !isUntouchedSample(r)).map((r) => r.id) : [],
           tombstones: [],
-          cartDirty: shareExisting ? s.groceries.map((g) => g.id) : [],
+          cartDirty: shareExisting && s.settings.shareCart !== false ? s.groceries.map((g) => g.id) : [],
           cartGone: [],
         })),
 
@@ -363,6 +363,8 @@ export const useStore = create<State>()(
           const stamp = (g: GroceryItem) => g.updatedAt ?? g.createdAt;
           for (const c of changes) {
             const inCart = groceries.find((g) => g.id === c.id);
+            // A phone that keeps its cart to itself takes no cart changes from the group.
+            if (s.settings.shareCart === false && (c.item || inCart)) continue;
             if (c.item) {
               if (inCart && stamp(inCart) >= c.updatedAt) continue;
               const item: GroceryItem = { ...c.item, id: c.id, updatedAt: c.updatedAt };

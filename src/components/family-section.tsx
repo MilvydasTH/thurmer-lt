@@ -25,6 +25,7 @@ export function FamilySection() {
   const t = useT();
   const c = useColors();
   const family = useStore((s) => s.family);
+  const shareCart = useStore((s) => s.settings.shareCart !== false);
   const pending = useStore((s) => s.dirty.length + s.tombstones.length + s.cartDirty.length + s.cartGone.length);
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<'create' | 'join'>('create');
@@ -117,6 +118,12 @@ export function FamilySection() {
     );
   }
 
+  const setShareCart = (on: boolean) => {
+    useStore.getState().updateSettings({ shareCart: on });
+    // Turning it on shares what is in the cart now; turning it off stops anything waiting to go.
+    useStore.setState((s) => ({ cartDirty: on ? s.groceries.map((g) => g.id) : [], cartGone: [] }));
+    if (on) void syncFamily();
+  };
   const invite = t('family_invite_text', { name: family.name, code: prettyCode(family.code) });
   return (
     <>
@@ -130,6 +137,13 @@ export function FamilySection() {
           {prettyCode(family.code)}
         </Txt>
         <Txt v="small">{t('family_code_help')}</Txt>
+      </View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+        <View style={{ flex: 1 }}>
+          <Txt v="h3">{t('family_share_cart')}</Txt>
+          <Txt v="small">{t('family_share_cart_help')}</Txt>
+        </View>
+        <Switch value={shareCart} onValueChange={setShareCart} testID="share-cart" accessibilityLabel={t('family_share_cart')} trackColor={{ true: c.accent, false: c.border }} />
       </View>
       <MenuRow
         icon="share-outline"
