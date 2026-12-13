@@ -5,7 +5,7 @@
  */
 const hits = new Map<string, number[]>();
 
-function clientId(request: Request): string {
+export function clientId(request: Request): string {
   // Cloudflare (which EAS Hosting runs on) reports the caller here; it cannot be set by the caller.
   const cf = request.headers.get('cf-connecting-ip');
   if (cf) return cf.trim();
@@ -36,8 +36,8 @@ export function tooMany(request: Request, name: string, max: number, windowMs = 
  * shared store or it cannot be reached.
  */
 export async function tooManyShared(request: Request, name: string, max: number, windowMs = 60_000): Promise<Response | null> {
-  const url = process.env.UPSTASH_REDIS_REST_URL?.replace(/\/$/, '');
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
+  const url = process.env.UPSTASH_REDIS_REST_URL?.trim().replace(/\/$/, '');
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN?.trim();
   if (!url || !token) return tooMany(request, name, max, windowMs);
   const seconds = Math.ceil(windowMs / 1000);
   const key = `rl:${name}:${clientId(request)}:${Math.floor(Date.now() / windowMs)}`;
