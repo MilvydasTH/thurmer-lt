@@ -3,7 +3,7 @@ import { isUsableDraft, parseRecipeText } from '@/lib/parseText';
 import { aiAvailable, aiErrorCode, extractRecipeFromText } from '@/server/ai';
 import { FetchError, fetchPage } from '@/server/fetchPage';
 import { fetchSocialPost } from '@/server/social';
-import { tooMany } from '@/server/rateLimit';
+import { tooManyShared } from '@/server/rateLimit';
 
 type Body = { url?: unknown };
 
@@ -12,7 +12,7 @@ type Body = { url?: unknown };
  * Structured recipe data is used when the page has it; AI only fills in when it does not.
  */
 export async function POST(request: Request) {
-  const limited = tooMany(request, 'import', 30);
+  const limited = await tooManyShared(request, 'import', 30);
   if (limited) return limited;
   let body: Body;
   try {
